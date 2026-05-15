@@ -27,17 +27,37 @@ const SOURCE_DATA = {
   values: [30, 25, 20, 15, 10],
 };
 
-// --- Charts ---
-const chartDefaults = {
-  responsive: true,
-  plugins: { legend: { labels: { color: "#888", font: { size: 12 } } } },
-  scales: {
-    x: { ticks: { color: "#888" }, grid: { color: "#2a2a2a" } },
-    y: { ticks: { color: "#888" }, grid: { color: "#2a2a2a" } },
-  },
-};
+// --- Theme-aware chart helpers ---
+function getChartColors() {
+  const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+  return {
+    text: isDark ? "#888" : "#555",
+    grid: isDark ? "#2a2a2a" : "#e0e0e0",
+  };
+}
 
-new Chart(document.getElementById("revenueChart"), {
+function chartOptions(extra = {}) {
+  const c = getChartColors();
+  return {
+    responsive: true,
+    ...extra,
+    plugins: {
+      legend: { labels: { color: c.text, font: { size: 12 } } },
+      ...(extra.plugins || {}),
+    },
+  };
+}
+
+function scaleOptions() {
+  const c = getChartColors();
+  return {
+    x: { ticks: { color: c.text }, grid: { color: c.grid } },
+    y: { ticks: { color: c.text }, grid: { color: c.grid } },
+  };
+}
+
+// --- Charts ---
+const revenueChart = new Chart(document.getElementById("revenueChart"), {
   type: "line",
   data: {
     labels: REVENUE_DATA.labels,
@@ -51,10 +71,10 @@ new Chart(document.getElementById("revenueChart"), {
       pointRadius: 3,
     }],
   },
-  options: chartDefaults,
+  options: { ...chartOptions(), scales: scaleOptions() },
 });
 
-new Chart(document.getElementById("categoryChart"), {
+const categoryChart = new Chart(document.getElementById("categoryChart"), {
   type: "doughnut",
   data: {
     labels: CATEGORY_DATA.labels,
@@ -63,13 +83,10 @@ new Chart(document.getElementById("categoryChart"), {
       backgroundColor: ["#6c63ff", "#4caf50", "#ff9800", "#f44336", "#9c27b0"],
     }],
   },
-  options: {
-    responsive: true,
-    plugins: { legend: { position: "bottom", labels: { color: "#888", font: { size: 11 } } } },
-  },
+  options: chartOptions({ plugins: { legend: { position: "bottom", labels: { color: getChartColors().text, font: { size: 11 } } } } }),
 });
 
-new Chart(document.getElementById("sourceChart"), {
+const sourceChart = new Chart(document.getElementById("sourceChart"), {
   type: "bar",
   data: {
     labels: SOURCE_DATA.labels,
@@ -80,18 +97,30 @@ new Chart(document.getElementById("sourceChart"), {
       borderRadius: 4,
     }],
   },
-  options: {
-    ...chartDefaults,
-    indexAxis: "y",
-  },
+  options: { ...chartOptions(), indexAxis: "y", scales: scaleOptions() },
 });
+
+function updateChartTheme() {
+  const c = getChartColors();
+  const scaleOpts = scaleOptions();
+
+  [revenueChart, sourceChart].forEach((chart) => {
+    chart.options.scales = scaleOpts;
+    chart.options.plugins.legend.labels.color = c.text;
+    chart.update();
+  });
+  categoryChart.options.plugins.legend.labels.color = c.text;
+  categoryChart.update();
+}
 
 // --- Table ---
 const tbody = document.querySelector("#dataTable tbody");
 let sortKey = "id";
 let sortDir = 1;
+let currentData = [...TRANSACTIONS];
 
 function renderTable(data) {
+  currentData = data;
   tbody.innerHTML = data
     .map((t) => `<tr>
       <td>${t.id}</td>
@@ -108,7 +137,10 @@ function renderTable(data) {
 function sortData(key) {
   if (sortKey === key) sortDir *= -1;
   else { sortKey = key; sortDir = 1; }
-  const sorted = [...TRANSACTIONS].sort((a, b) => {
+  const q = document.getElementById("tableSearch").value.toLowerCase();
+  let base = TRANSACTIONS;
+  if (q) base = base.filter((t) => t.client.toLowerCase().includes(q) || String(t.id).includes(q));
+  const sorted = [...base].sort((a, b) => {
     if (typeof a[key] === "string") return a[key].localeCompare(b[key]) * sortDir;
     return (a[key] - b[key]) * sortDir;
   });
@@ -124,7 +156,11 @@ document.getElementById("tableSearch").addEventListener("input", (e) => {
   const filtered = TRANSACTIONS.filter(
     (t) => t.client.toLowerCase().includes(q) || String(t.id).includes(q)
   );
-  renderTable(filtered);
+  const sorted = [...filtered].sort((a, b) => {
+    if (typeof a[sortKey] === "string") return a[sortKey].localeCompare(b[sortKey]) * sortDir;
+    return (a[sortKey] - b[sortKey]) * sortDir;
+  });
+  renderTable(sorted);
 });
 
 renderTable(TRANSACTIONS);
@@ -138,6 +174,7 @@ themeBtn.addEventListener("click", () => {
   root.setAttribute("data-theme", next);
   themeBtn.textContent = next === "dark" ? "🌙" : "☀️";
   localStorage.setItem("dash-theme", next);
+  updateChartTheme();
 });
 
 const savedTheme = localStorage.getItem("dash-theme");
@@ -146,11 +183,16 @@ if (savedTheme) {
   themeBtn.textContent = savedTheme === "dark" ? "🌙" : "☀️";
 }
 
-// --- Period filter (demo) ---
+// --- Period filter ---
 document.getElementById("periodFilter").addEventListener("change", (e) => {
   const days = e.target.value;
   const multiplier = days === "7" ? 0.3 : days === "30" ? 1 : 2.5;
   document.getElementById("kpiViews").textContent = Math.round(12450 * multiplier).toLocaleString();
   document.getElementById("kpiUsers").textContent = Math.round(3280 * multiplier).toLocaleString();
   document.getElementById("kpiRevenue").textContent = `₽ ${Math.round(284500 * multiplier).toLocaleString()}`;
+  document.getElementById("kpiConversion").textContent = `${(3.2 * (days === "7" ? 0.8 : days === "30" ? 1 : 1.2)).toFixed(1)}%`;
+
+  const scaled = REVENUE_DATA.values.map((v) => Math.round(v * multiplier));
+  revenueChart.data.datasets[0].data = scaled;
+  revenueChart.update();
 });
