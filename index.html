@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar__logo">📊 Dashboard</div>
+    <nav class="sidebar__nav">
+      <a href="#" class="sidebar__link active">Обзор</a>
+      <a href="#" class="sidebar__link">Аналитика</a>
+      <a href="#" class="sidebar__link">Пользователи</a>
+      <a href="#" class="sidebar__link">Настройки</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>Обзор</h1>
+      <div class="topbar__actions">
+        <select id="periodFilter">
+          <option value="7">7 дней</option>
+          <option value="30" selected>30 дней</option>
+          <option value="90">90 дней</option>
+        </select>
+        <button class="theme-btn" id="themeBtn">🌙</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-card__label">Просмотры</span>
+        <span class="kpi-card__value" id="kpiViews">12 450</span>
+        <span class="kpi-card__change kpi-card__change--up">+12.5%</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">Пользователи</span>
+        <span class="kpi-card__value" id="kpiUsers">3 280</span>
+        <span class="kpi-card__change kpi-card__change--up">+8.3%</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">Конверсия</span>
+        <span class="kpi-card__value" id="kpiConversion">4.2%</span>
+        <span class="kpi-card__change kpi-card__change--down">-0.5%</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">Доход</span>
+        <span class="kpi-card__value" id="kpiRevenue">₽ 284 500</span>
+        <span class="kpi-card__change kpi-card__change--up">+18.7%</span>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="chart-card chart-card--wide">
+        <h3>Доход по дням</h3>
+        <canvas id="revenueChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>По категориям</h3>
+        <canvas id="categoryChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Источники</h3>
+        <canvas id="sourceChart"></canvas>
+      </div>
+    </section>
+
+    <section class="table-section">
+      <div class="table-header">
+        <h3>Последние транзакции</h3>
+        <input type="text" id="tableSearch" placeholder="Поиск...">
+      </div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th data-sort="id">ID</th>
+              <th data-sort="client">Клиент</th>
+              <th data-sort="amount">Сумма</th>
+              <th data-sort="status">Статус</th>
+              <th data-sort="date">Дата</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
